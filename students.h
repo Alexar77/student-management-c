@@ -1,6 +1,9 @@
+#ifndef STUDENTS_H
+#define STUDENTS_H
+
 #define TRUE 1
 #define FALSE 0
-#define MAXSTRING 20
+#define MAXSTRING 100 // σε bytes: ένα ελληνικό γράμμα πιάνει 2
 
 
 
@@ -53,7 +56,7 @@ Result addStudent(student , list );
 //αναζήτηση του student από τη λίστα με βάση το id. Aνάθεση της δ/νσης του κόμβου που περιέχει το student με το σωστό id στο np. To np γίνεται NULL αν δε βρεθεί.
 Result findStudentNode(unsigned long , list , node* );
 
-//αναζήτηση του student από τη λίστα με βάση το id. Aνάθεση της δ/νσης του student με το σωστό id στο st. Το st.id γίνεται -1 αν δε βρεθεί
+//αναζήτηση του student από τη λίστα με βάση το id. Aνάθεση της δ/νσης του student με το σωστό id στο st. Επιστρέφει SYNTAX_ERR αν δε βρεθεί
 Result findStudent(unsigned long , list , student *);
 
 //διαγραφή από τη λίστα με βάση το id
@@ -67,3 +70,8 @@ int isError(Result );
 
 //Παράγει ένα ψευδοτυχαίο και με μεγάλη πιθανότητα μοναδικό id
 unsigned long generateId();
+
+//Παράγει ένα id που δεν υπάρχει ήδη στη λίστα. Επιστρέφει UNKNOWN_ERR αν δε βρεθεί ελεύθερο
+Result generateUniqueId(list , unsigned long *);
+
+#endif

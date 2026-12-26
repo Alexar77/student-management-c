@@ -63,6 +63,13 @@ Result load(char* filename, list* l) {
 
     char line[MAXSTRING + 30]; // Assuming the line format: <name> <id>
     while (fgets(line, sizeof(line), file) != NULL) {
+        if (strchr(line, '\n') == NULL && !feof(file)) {
+            // The line does not fit, so discard the rest of it as well
+            int c;
+            while ((c = fgetc(file)) != '\n' && c != EOF);
+            printf("Invalid line format (too long): %s\n", line);
+            continue;
+        }
         student s;
         char* last_space = strrchr(line, ' ');  // Find the last space
         if (last_space == NULL) {
@@ -87,7 +94,11 @@ Result load(char* filename, list* l) {
             continue;  // Skip the current line and proceed with the next
         }
 
-        addStudent(s, *l);
+        Result result = addStudent(s, *l);
+        if (isError(result)) {
+            fclose(file);
+            return result;
+        }
     }
 
     fclose(file);
@@ -143,6 +154,7 @@ Result findStudentNode(unsigned long id, list l, node* resultNode) {
     if (l == NULL){
         return NON_INIT_LIST;
     }
+    *resultNode = NULL;
     node current = l->head;
     while (current != NULL) {
         if (current->data.id == id) {
@@ -235,4 +247,20 @@ unsigned long generateId() {
     
     unsigned long id = rand() % 10000;
     return id;
+}
+
+// Function to generate an ID that no other student in the list has
+Result generateUniqueId(list l, unsigned long* id) {
+    if (l == NULL) {
+        return NON_INIT_LIST;
+    }
+    node existing;
+    *id = generateId();
+    for (int tries = 0; tries < 10000; tries++) {
+        if (findStudentNode(*id, l, &existing) == SYNTAX_ERR) {
+            return NO_ERR;
+        }
+        *id = (*id + 1) % 10000;  // Taken, so try the next one
+    }
+    return UNKNOWN_ERR;  // All 10000 IDs are in use
 }

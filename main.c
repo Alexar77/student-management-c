@@ -18,7 +18,7 @@ const char* getErrorMessage(Result result) {
         case NON_INIT_LIST:
             return "List is not initialized";
         case SYNTAX_ERR:
-            return "Syntax error";
+            return "No student with this ID";
         case UNKNOWN_ERR:
         default:
             return "Unknown error";
@@ -33,6 +33,31 @@ void freeList(list l) {
         current = nextNode;
     }
     free(l);
+}
+
+// Discards the rest of the current input line
+void clearLine(void) {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+// Reads a student name. Returns FALSE if it is empty, too long or missing
+int readName(char* name, size_t size) {
+    if (fgets(name, size, stdin) == NULL) {
+        printf("Error: Failed to read input.\n");
+        return FALSE;
+    }
+    if (strchr(name, '\n') == NULL && !feof(stdin)) {
+        clearLine();
+        printf("Error: Input is too long.\n");
+        return FALSE;
+    }
+    name[strcspn(name, "\r\n")] = '\0';  // Remove newline
+    if (name[strspn(name, " \t")] == '\0') {
+        printf("Error: The name is empty.\n");
+        return FALSE;
+    }
+    return TRUE;
 }
 
 int main(int argc, char* argv[]) {
@@ -60,60 +85,50 @@ int main(int argc, char* argv[]) {
     do {
         result = save(filename, students);
         if (isError(result)) {
-            return result;
+            printf("Error saving student data: %s\n", getErrorMessage(result));
+            freeList(students);
+            return 1;
         }
         printMenu();
         do {
-            if (scanf("%d", &choice) != 1 || choice < 1 || choice > 6) {
+            int read = scanf("%d", &choice);
+            if (read == EOF) {
+                choice = 6;  // The input ended, so exit
+                break;
+            }
+            if (read != 1 || choice < 1 || choice > 6) {
                 printf("Error reading a number between 1 and 6, try again: ");
-                while (getchar() != '\n')
-                    ;
+                clearLine();
             } else {
                 break;
             }
         } while (1);
-        while (getchar() != '\n');
+        clearLine();
 
         switch (choice) {
-            /*
-                printf("Enter student name: ");
-                fgets(s.name, sizeof(s.name), stdin);
-                s.name[strcspn(s.name, "\n")] = '\0';  // Remove newline
-                */
             case 1:
-                
                 printf("Enter student name: ");
-                if (fgets(s.name, sizeof(s.name), stdin)) {
-                    // If the string is too long, discard the rest and print an error message
-                    if (strchr(s.name, '\n') == NULL) {
-                        int c;
-                        // discard the rest of characters in the input buffer
-                        while ((c = getchar()) != '\n' && c != EOF);
-                        printf("Error: Input is too long.\n");
-                    } else {
-                        // Remove newline character
-                        s.name[strcspn(s.name, "\n")] = '\0';
-                        s.id = generateId();
-                        result = addStudent(s, students);
-                        if (isError(result)) {
-                            printf("Error adding student: %s\n", getErrorMessage(result));
-                        } else {
-                            printf("Student added successfully. ID: %lu\n", s.id);
-                        }
-                    }
+                if (!readName(s.name, sizeof(s.name))) {
+                    break;
+                }
+                result = generateUniqueId(students, &s.id);
+                if (!isError(result)) {
+                    result = addStudent(s, students);
+                }
+                if (isError(result)) {
+                    printf("Error adding student: %s\n", getErrorMessage(result));
                 } else {
-                    // fgets failed
-                    printf("Error: Failed to read input.\n");
+                    printf("Student added successfully. ID: %lu\n", s.id);
                 }
                 break;
             case 2:
                 printf("Enter student ID: ");
                 if (scanf("%lu", &id) != 1) {
                     printf("Error reading student ID\n");
-                    while (getchar() != '\n');
+                    clearLine();
                     break;
                 }
-                while (getchar() != '\n');
+                clearLine();
                 result = findStudent(id, students, &s);
                 if (isError(result)) {
                     printf("Error finding student: %s\n", getErrorMessage(result));
@@ -126,10 +141,10 @@ int main(int argc, char* argv[]) {
                 printf("Enter student ID: ");
                 if (scanf("%lu", &id) != 1) {
                     printf("Error reading student ID\n");
-                    while (getchar() != '\n');
+                    clearLine();
                     break;
                 }
-                while (getchar() != '\n');
+                clearLine();
                 result = deleteStudentById(id, students);
                 if (isError(result)) {
                     printf("Error deleting student: %s\n", getErrorMessage(result));
@@ -141,17 +156,18 @@ int main(int argc, char* argv[]) {
                 printf("Enter student ID: ");
                 if (scanf("%lu", &id) != 1) {
                     printf("Error reading student ID\n");
-                    while (getchar() != '\n');
+                    clearLine();
                     break;
                 }
-                while (getchar() != '\n');
+                clearLine();
                 result = findStudent(id, students, &s);
                 if (isError(result)) {
                     printf("Error finding student: %s\n", getErrorMessage(result));
                 } else {
                     printf("Enter new student name: ");
-                    fgets(s.name, sizeof(s.name), stdin);
-                    s.name[strcspn(s.name, "\n")] = '\0';  // Remove newline
+                    if (!readName(s.name, sizeof(s.name))) {
+                        break;
+                    }
                     result = updateStudent(s, students);
                     if (isError(result)) {
                         printf("Error updating student: %s\n", getErrorMessage(result));
