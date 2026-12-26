@@ -1,0 +1,12 @@
+# Compiled programs
+/bin/
+/build/
+*.o
+*.exe
+*.out
+
+# Editors and system files
+.vscode/
+.idea/
+.DS_Store
+/students.txt
